@@ -3,22 +3,59 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LMS Chats</title>
-    <meta name="description" content="Private messaging with code-based connections" />
+    <title>LMS Chats — Your conversations, in one place</title>
+    <meta name="description" content="Message friends, join group chats, and play mini-games on LMS Chats." />
     <meta name="author" content="LMS Chats" />
+    <meta name="theme-color" content="#0b171b" />
 
-    <meta property="og:title" content="LMS Chats" />
-    <meta property="og:description" content="Private messaging with code-based connections" />
+    <meta property="og:title" content="LMS Chats — Your conversations, in one place" />
+    <meta property="og:description" content="Message friends, join group chats, and play mini-games on LMS Chats." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@Lovable" />
-    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   </head>
 
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+
+    <!-- Vite replaces this marker with the local app entry during development and builds. -->
+    <!-- LOCAL_APP_ENTRY -->
+
+    <!-- Raw copies of this file load the browser-ready app from jsDelivr. -->
+    <script>
+      (() => {
+        if (window.__LMS_CHATS_LOCAL_APP__) return;
+
+        window.__LMS_CHATS_STANDALONE__ = true;
+        const remoteBase = 'https://cdn.jsdelivr.net/gh/brooksch123/lmschats@main/standalone/';
+        const localBase = new URL('./standalone/', window.location.href).href;
+
+        const addStyles = (base) => {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = `${base}app.css`;
+          document.head.appendChild(link);
+        };
+
+        const showLoadError = () => {
+          document.getElementById('root').innerHTML = '<main style="max-width:32rem;margin:15vh auto;padding:2rem;font-family:system-ui;color:#d7e5e7"><h1>LMS Chats could not load</h1><p>Check your internet connection and that the standalone files have been published to GitHub, then reload this page.</p></main>';
+        };
+
+        const loadApp = (base, onError) => {
+          addStyles(base);
+          const script = document.createElement('script');
+          script.type = 'module';
+          script.src = `${base}app.js`;
+          script.onerror = onError;
+          document.body.appendChild(script);
+        };
+
+        loadApp(remoteBase, () => loadApp(localBase, showLoadError));
+      })();
+    </script>
   </body>
 </html>

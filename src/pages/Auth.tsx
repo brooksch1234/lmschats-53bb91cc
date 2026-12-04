@@ -29,8 +29,8 @@ export default function Auth() {
     if (user) navigate('/chats');
   }, [user, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setLoading(true);
 
     try {
@@ -38,10 +38,7 @@ export default function Auth() {
         const { error } = await signIn(email, password);
         if (error) {
           if (error.message.toLowerCase().includes('email not confirmed')) {
-            toast({
-              title: 'Email not verified',
-              description: 'Enter the 6-digit code we sent you.',
-            });
+            toast({ title: 'Email not verified', description: 'Enter the 6-digit code we sent you.' });
             setMode('verify');
           } else {
             toast({ title: 'Login failed', description: error.message, variant: 'destructive' });
@@ -61,7 +58,7 @@ export default function Auth() {
             toast({ title: 'Sign up failed', description: error.message, variant: 'destructive' });
           }
         } else {
-          toast({ title: 'Check your email!', description: 'We sent you a verification code.' });
+          toast({ title: 'Check your email', description: 'We sent you a verification code.' });
           setMode('verify');
         }
       }
@@ -70,8 +67,8 @@ export default function Auth() {
     }
   };
 
-  const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleVerify = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (otp.length !== 6) return;
     setLoading(true);
     const { error } = await supabase.auth.verifyOtp({ email, token: otp, type: 'email' });
@@ -79,7 +76,7 @@ export default function Auth() {
     if (error) {
       toast({ title: 'Invalid code', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Verified!', description: 'Welcome to LMS Chats.' });
+      toast({ title: 'Verified', description: 'Welcome to LMS Chats.' });
     }
   };
 
@@ -108,148 +105,169 @@ export default function Auth() {
     }
   };
 
-  return (
-    <div className="min-h-screen gradient-bg flex items-center justify-center p-4">
-      <div className="w-full max-w-md animate-slide-up">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4 glow-effect">
-            {mode === 'verify' ? (
-              <ShieldCheck className="w-8 h-8 text-primary" />
-            ) : (
-              <MessageCircle className="w-8 h-8 text-primary" />
-            )}
-          </div>
-          <h1 className="text-3xl font-bold text-foreground">LMS Chats</h1>
-          <p className="text-muted-foreground mt-2">
-            {mode === 'login' && 'Welcome back'}
-            {mode === 'signup' && 'Create your account'}
-            {mode === 'verify' && 'Verify your email'}
-          </p>
-        </div>
+  const title = mode === 'login' ? 'Sign in to your account' : mode === 'signup' ? 'Create your account' : 'Check your email';
 
-        <div className="glass-card rounded-2xl p-8">
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
+            <MessageCircle className="h-4 w-4 text-primary-foreground" />
+          </div>
+          <span className="text-base font-semibold tracking-tight text-foreground">LMS Chats</span>
+        </div>
+        <span className="text-xs text-muted-foreground">Simple, private conversations</span>
+      </header>
+
+      <main className="mx-auto grid w-full max-w-6xl gap-12 px-5 pb-12 pt-6 sm:px-8 lg:grid-cols-[1fr_420px] lg:gap-20 lg:pb-20 lg:pt-16">
+        <section className="hidden self-center lg:block" aria-label="About LMS Chats">
+          <p className="mb-4 text-sm font-medium text-primary">Your corner of the internet</p>
+          <h1 className="max-w-lg text-5xl font-semibold leading-[1.08] tracking-tight text-foreground">
+            Keep up with your people.
+          </h1>
+          <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
+            Send a message, bring everyone into a group, or challenge a friend to a quick game. No busy feed in the way.
+          </p>
+          <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-5 text-sm text-muted-foreground">
+            <span>Direct messages</span>
+            <span>Group chats</span>
+            <span>Mini-games</span>
+          </div>
+        </section>
+
+        <section className="mx-auto w-full max-w-md self-start rounded-xl border border-border bg-card p-5 sm:p-8 lg:mx-0" aria-labelledby="auth-title">
+          <div className="mb-6">
+            {mode === 'verify' && <ShieldCheck className="mb-4 h-6 w-6 text-primary" />}
+            <h2 id="auth-title" className="text-2xl font-semibold tracking-tight text-foreground">{title}</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              {mode === 'login' && 'Welcome back. Enter your details below.'}
+              {mode === 'signup' && 'A few details and you’re ready to chat.'}
+              {mode === 'verify' && <>We sent a 6-digit code to <strong className="font-medium text-foreground">{email}</strong>.</>}
+            </p>
+          </div>
+
+          {mode !== 'verify' && (
+            <div className="mb-6 grid grid-cols-2 rounded-lg bg-secondary p-1" role="tablist" aria-label="Account access">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'login'}
+                onClick={() => setMode('login')}
+                className={`rounded-md px-3 py-2 text-sm font-medium ${mode === 'login' ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'signup'}
+                onClick={() => setMode('signup')}
+                className={`rounded-md px-3 py-2 text-sm font-medium ${mode === 'signup' ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                Create account
+              </button>
+            </div>
+          )}
+
           {mode === 'verify' ? (
             <form onSubmit={handleVerify} className="space-y-5">
-              <p className="text-sm text-muted-foreground text-center">
-                Enter the 6-digit code we sent to <strong className="text-foreground">{email}</strong>
-              </p>
               <div className="flex justify-center">
                 <InputOTP maxLength={6} value={otp} onChange={setOtp}>
                   <InputOTPGroup>
-                    {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <InputOTPSlot key={i} index={i} />
-                    ))}
+                    {[0, 1, 2, 3, 4, 5].map((index) => <InputOTPSlot key={index} index={index} />)}
                   </InputOTPGroup>
                 </InputOTP>
               </div>
-              <Button type="submit" variant="hero" size="lg" className="w-full" disabled={loading || otp.length !== 6}>
-                {loading ? 'Verifying...' : 'Verify'}
+              <Button type="submit" size="lg" className="w-full" disabled={loading || otp.length !== 6}>
+                {loading ? 'Verifying…' : 'Verify email'}
               </Button>
               <div className="flex items-center justify-between text-sm">
-                <button
-                  type="button"
-                  onClick={() => setMode('login')}
-                  className="text-muted-foreground hover:text-primary transition-colors"
-                >
-                  Back to login
+                <button type="button" onClick={() => setMode('login')} className="text-muted-foreground hover:text-foreground">
+                  Back to sign in
                 </button>
-                <button
-                  type="button"
-                  onClick={resendCode}
-                  disabled={resending}
-                  className="text-primary font-semibold hover:underline disabled:opacity-50"
-                >
-                  {resending ? 'Sending...' : 'Resend code'}
+                <button type="button" onClick={resendCode} disabled={resending} className="font-medium text-primary hover:underline disabled:opacity-50">
+                  {resending ? 'Sending…' : 'Resend code'}
                 </button>
               </div>
             </form>
           ) : (
             <>
-              <form onSubmit={handleSubmit} className="space-y-5">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 {mode === 'signup' && (
                   <div className="space-y-2">
-                    <Label htmlFor="username" className="text-foreground">Username</Label>
+                    <Label htmlFor="username">Username</Label>
                     <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                      <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                       <Input
                         id="username"
                         type="text"
-                        placeholder="Choose a username"
+                        placeholder="How friends will see you"
                         value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        className="pl-11 h-12 bg-secondary/50 border-border/50 focus:border-primary"
+                        onChange={(event) => setUsername(event.target.value)}
+                        className="h-11 bg-background pl-10"
                       />
                     </div>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-foreground">Email</Label>
+                  <Label htmlFor="email">Email</Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                    <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="email"
                       type="email"
                       placeholder="you@example.com"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="pl-11 h-12 bg-secondary/50 border-border/50 focus:border-primary"
+                      onChange={(event) => setEmail(event.target.value)}
+                      className="h-11 bg-background pl-10"
+                      autoComplete="email"
                       required
                     />
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-foreground">Password</Label>
+                  <Label htmlFor="password">Password</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                    <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="password"
                       type="password"
-                      placeholder="••••••••"
+                      placeholder="At least 6 characters"
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="pl-11 h-12 bg-secondary/50 border-border/50 focus:border-primary"
+                      onChange={(event) => setPassword(event.target.value)}
+                      className="h-11 bg-background pl-10"
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                       required
                       minLength={6}
                     />
                   </div>
                 </div>
 
-                <Button type="submit" variant="hero" size="lg" className="w-full mt-6" disabled={loading}>
-                  {loading ? (
-                    <span className="animate-pulse">Please wait...</span>
-                  ) : (
-                    <>
-                      {mode === 'login' ? 'Sign In' : 'Create Account'}
-                      <ArrowRight className="w-5 h-5" />
-                    </>
-                  )}
+                <Button type="submit" size="lg" className="mt-2 w-full" disabled={loading}>
+                  {loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+                  {!loading && <ArrowRight className="h-4 w-4" />}
                 </Button>
               </form>
 
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-border/50" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
-                </div>
+              <div className="my-6 flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <span className="text-xs text-muted-foreground">or</span>
+                <span className="h-px flex-1 bg-border" />
               </div>
 
               <Button
                 type="button"
                 variant="outline"
                 size="lg"
-                className="w-full h-12 bg-secondary/50 border-border/50 hover:bg-secondary/80"
+                className="w-full bg-background"
                 onClick={handleGoogleSignIn}
                 disabled={googleLoading}
               >
-                {googleLoading ? (
-                  <span className="animate-pulse">Connecting...</span>
-                ) : (
+                {googleLoading ? 'Connecting…' : (
                   <>
-                    <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                       <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                       <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                       <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -259,23 +277,10 @@ export default function Auth() {
                   </>
                 )}
               </Button>
-
-              <div className="mt-6 text-center">
-                <button
-                  type="button"
-                  onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors"
-                >
-                  {mode === 'login' ? "Don't have an account? " : 'Already have an account? '}
-                  <span className="font-semibold text-primary">
-                    {mode === 'login' ? 'Sign up' : 'Sign in'}
-                  </span>
-                </button>
-              </div>
             </>
           )}
-        </div>
-      </div>
+        </section>
+      </main>
     </div>
   );
 }

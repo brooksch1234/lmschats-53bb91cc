@@ -466,8 +466,8 @@ export default function ChatLayout() {
   return (
     <div className="h-screen flex flex-col gradient-bg overflow-hidden">
       {/* Top Header/Toolbar */}
-      <header className="bg-card/60 backdrop-blur-2xl border-b border-border/60 shrink-0 z-20 shadow-card">
-        <div className="px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+      <header className="bg-background border-b border-border shrink-0 z-20">
+        <div className="px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Button 
               variant="ghost" 
@@ -477,8 +477,8 @@ export default function ChatLayout() {
             >
               {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </Button>
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-primary-glow flex items-center justify-center shadow-glow shrink-0">
-              <MessageCircle className="w-5 h-5 text-primary-foreground" />
+            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center shrink-0">
+              <MessageCircle className="w-4 h-4 text-primary-foreground" />
             </div>
             <div className="hidden sm:block min-w-0">
               <h1 className="font-display font-bold text-foreground text-sm leading-tight tracking-tight">LMS Chats</h1>
@@ -488,7 +488,7 @@ export default function ChatLayout() {
 
 
           {/* Center tools */}
-          <div className="flex items-center gap-1.5 bg-background/40 border border-border/60 rounded-xl p-1">
+          <div className="order-last flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-secondary/60 p-1 sm:order-none sm:w-auto sm:justify-start">
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-2 h-8">
@@ -631,7 +631,7 @@ export default function ChatLayout() {
 
           {/* Right: identity + utility cluster */}
           <div className="flex items-center gap-0.5">
-            <div className="hidden sm:flex items-center gap-0.5 bg-background/40 border border-border/60 rounded-xl p-1 mr-1">
+            <div className="hidden sm:flex items-center gap-0.5 border-r border-border pr-2 mr-1">
               <MoodSelector />
               <TagSelector />
               <ThemeSelector />
@@ -658,7 +658,7 @@ export default function ChatLayout() {
       <div className="flex flex-1 overflow-hidden">
         {/* Left Sidebar - only when inside a chat */}
         {(activeConnectionId || activeGroupId) && (
-        <aside className={`${sidebarOpen ? 'w-80' : 'w-0'} md:w-80 shrink-0 border-r border-border/50 glass-card transition-all duration-300 overflow-hidden`}>
+        <aside className={`${sidebarOpen ? 'w-80' : 'w-0'} md:w-80 shrink-0 border-r border-border bg-sidebar-background transition-all duration-300 overflow-hidden`}>
           <ScrollArea className="h-full">
             <div className="p-3 space-y-4">
               {/* Group Chats */}

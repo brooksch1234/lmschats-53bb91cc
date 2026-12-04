@@ -14,9 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["Rubik", "system-ui", "sans-serif"],
-        mono: ["Space Mono", "ui-monospace", "monospace"],
-        display: ["Space Mono", "ui-monospace", "monospace"],
+        sans: ["Manrope", "system-ui", "sans-serif"],
+        mono: ["IBM Plex Mono", "ui-monospace", "monospace"],
+        display: ["Manrope", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
