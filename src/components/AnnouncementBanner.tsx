@@ -17,29 +17,9 @@ export function AnnouncementBanner() {
 
   useEffect(() => {
     fetchLatestAnnouncement();
-    setupRealtimeSubscription();
-  }, []);
 
-  const fetchLatestAnnouncement = async () => {
-    const { data, error } = await supabase
-      .from('announcements')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (!error && data) {
-      // Check if already dismissed
-      const dismissedIds = JSON.parse(localStorage.getItem('dismissedAnnouncements') || '[]');
-      if (!dismissedIds.includes(data.id)) {
-        setAnnouncement(data);
-      }
-    }
-  };
-
-  const setupRealtimeSubscription = () => {
     const channel = supabase
-      .channel('announcements-channel')
+      .channel(`announcements-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {
@@ -57,6 +37,23 @@ export function AnnouncementBanner() {
     return () => {
       supabase.removeChannel(channel);
     };
+  }, []);
+
+  const fetchLatestAnnouncement = async () => {
+    const { data, error } = await supabase
+      .from('announcements')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (!error && data) {
+      // Check if already dismissed
+      const dismissedIds = JSON.parse(localStorage.getItem('dismissedAnnouncements') || '[]');
+      if (!dismissedIds.includes(data.id)) {
+        setAnnouncement(data);
+      }
+    }
   };
 
   const handleDismiss = () => {
