@@ -114,31 +114,15 @@ export default function Auth() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
             <MessageCircle className="h-4 w-4 text-primary-foreground" />
           </div>
-          <span className="text-base font-semibold tracking-tight text-foreground">LMS Chats</span>
+          <h1 className="text-base font-semibold text-foreground">LMS Chats</h1>
         </div>
-        <span className="text-xs text-muted-foreground">Simple, private conversations</span>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl gap-12 px-5 pb-12 pt-6 sm:px-8 lg:grid-cols-[1fr_420px] lg:gap-20 lg:pb-20 lg:pt-16">
-        <section className="hidden self-center lg:block" aria-label="About LMS Chats">
-          <p className="mb-4 text-sm font-medium text-primary">Your corner of the internet</p>
-          <h1 className="max-w-lg text-5xl font-semibold leading-[1.08] tracking-tight text-foreground">
-            Keep up with your people.
-          </h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-muted-foreground">
-            Send a message, bring everyone into a group, or challenge a friend to a quick game. No busy feed in the way.
-          </p>
-          <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-border pt-5 text-sm text-muted-foreground">
-            <span>Direct messages</span>
-            <span>Group chats</span>
-            <span>Mini-games</span>
-          </div>
-        </section>
-
-        <section className="mx-auto w-full max-w-md self-start rounded-xl border border-border bg-card p-5 sm:p-8 lg:mx-0" aria-labelledby="auth-title">
+      <main className="mx-auto w-full max-w-md px-5 pb-12 pt-6 sm:px-8 lg:pt-16">
+        <section className="w-full" aria-labelledby="auth-title">
           <div className="mb-6">
             {mode === 'verify' && <ShieldCheck className="mb-4 h-6 w-6 text-primary" />}
-            <h2 id="auth-title" className="text-2xl font-semibold tracking-tight text-foreground">{title}</h2>
+            <h2 id="auth-title" className="text-2xl font-semibold text-foreground">{title}</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {mode === 'login' && 'Welcome back. Enter your details below.'}
               {mode === 'signup' && 'A few details and you’re ready to chat.'}
@@ -148,7 +132,8 @@ export default function Auth() {
 
           {mode !== 'verify' && (
             <div className="mb-6 grid grid-cols-2 rounded-lg bg-secondary p-1" role="tablist" aria-label="Account access">
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 role="tab"
                 aria-selected={mode === 'login'}
@@ -156,8 +141,9 @@ export default function Auth() {
                 className={`rounded-md px-3 py-2 text-sm font-medium ${mode === 'login' ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 Sign in
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
                 type="button"
                 role="tab"
                 aria-selected={mode === 'signup'}
@@ -165,7 +151,7 @@ export default function Auth() {
                 className={`rounded-md px-3 py-2 text-sm font-medium ${mode === 'signup' ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 Create account
-              </button>
+              </Button>
             </div>
           )}
 
@@ -182,12 +168,12 @@ export default function Auth() {
                 {loading ? 'Verifying…' : 'Verify email'}
               </Button>
               <div className="flex items-center justify-between text-sm">
-                <button type="button" onClick={() => setMode('login')} className="text-muted-foreground hover:text-foreground">
+                <Button variant="link" type="button" onClick={() => setMode('login')} className="px-0 text-muted-foreground hover:text-foreground">
                   Back to sign in
-                </button>
-                <button type="button" onClick={resendCode} disabled={resending} className="font-medium text-primary hover:underline disabled:opacity-50">
+                </Button>
+                <Button variant="link" type="button" onClick={resendCode} disabled={resending} className="px-0 font-medium text-primary hover:underline disabled:opacity-50">
                   {resending ? 'Sending…' : 'Resend code'}
-                </button>
+                </Button>
               </div>
             </form>
           ) : (

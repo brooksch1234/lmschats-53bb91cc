@@ -144,7 +144,7 @@ export default function ChatWelcome() {
         <header className="flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="mb-1 text-sm text-muted-foreground">Home</p>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-semibold text-foreground sm:text-3xl">
               Welcome back{username ? `, ${username}` : ''}.
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">Pick up a conversation or start something new.</p>
@@ -185,10 +185,11 @@ export default function ChatWelcome() {
             ) : (
               <div className="border-y border-border">
                 {recents.map((chat) => (
-                  <button
+                  <Button
+                    variant="ghost"
                     key={chat.id}
                     onClick={() => navigate(`/chat/${chat.id}`)}
-                    className="group flex w-full items-center gap-3 border-b border-border px-2 py-4 text-left last:border-b-0 hover:bg-secondary/45"
+                    className="group flex h-auto w-full justify-start gap-3 rounded-none border-b border-border px-2 py-4 text-left last:border-b-0 hover:bg-secondary/45"
                   >
                     <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-secondary">
                       <span className="text-sm font-semibold text-foreground">{chat.username.charAt(0).toUpperCase()}</span>
@@ -201,14 +202,14 @@ export default function ChatWelcome() {
                       <p className="mt-1 truncate text-sm text-muted-foreground">{chat.last_message}</p>
                     </div>
                     <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
           </section>
 
           <aside className="space-y-8">
-            <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="connection-code-heading">
+            <section className="border-b border-border pb-6" aria-labelledby="connection-code-heading">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 id="connection-code-heading" className="text-sm font-semibold text-foreground">Your connection code</h2>
@@ -218,12 +219,9 @@ export default function ChatWelcome() {
                   {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                 </Button>
               </div>
-              <button
-                onClick={copyCode}
-                className="mt-4 w-full rounded-lg bg-secondary px-3 py-3 text-left font-mono text-lg font-bold tracking-[0.18em] text-foreground"
-              >
+              <p className="mt-4 font-mono text-xl font-semibold text-foreground">
                 {code ? code.toUpperCase() : '••••••••'}
-              </button>
+              </p>
             </section>
 
             <section aria-labelledby="groups-heading">
@@ -236,17 +234,18 @@ export default function ChatWelcome() {
               ) : (
                 <div className="border-y border-border">
                   {groups.map((group) => (
-                    <button
+                    <Button
+                      variant="ghost"
                       key={group.id}
                       onClick={() => navigate(`/group/${group.id}`)}
-                      className="flex w-full items-center gap-3 border-b border-border px-1 py-3 text-left last:border-b-0 hover:bg-secondary/45"
+                      className="flex h-auto w-full justify-start gap-3 rounded-none border-b border-border px-1 py-3 text-left last:border-b-0 hover:bg-secondary/45"
                     >
                       <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">{group.name}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">{group.member_count} members</p>
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -255,28 +254,28 @@ export default function ChatWelcome() {
             <section aria-labelledby="more-heading">
               <h2 id="more-heading" className="mb-3 text-base font-semibold text-foreground">More to explore</h2>
               <div className="border-y border-border">
-                <button
+                <Button
+                  variant="ghost"
                   onClick={() => openToolbarControl('[data-theme-trigger]')}
-                  className="flex w-full items-center gap-3 border-b border-border px-1 py-3 text-left hover:bg-secondary/45"
+                  className="flex h-auto w-full justify-start gap-3 rounded-none border-b border-border px-1 py-3 text-left hover:bg-secondary/45"
                 >
                   <Palette className="h-4 w-4 text-muted-foreground" />
                   <div className="flex-1">
                     <p className="text-sm font-medium text-foreground">Change your theme</p>
-                    <p className="text-xs text-muted-foreground">Choose colors and motion.</p>
                   </div>
                   <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
                   onClick={() => toast({ title: 'Mini-games', description: 'Open any chat and select the gamepad icon to challenge a friend.' })}
-                  className="flex w-full items-center gap-3 px-1 py-3 text-left hover:bg-secondary/45"
+                  className="flex h-auto w-full justify-start gap-3 rounded-none px-1 py-3 text-left hover:bg-secondary/45"
                 >
                   <Gamepad2 className="h-4 w-4 text-muted-foreground" />
                   <div className="flex-1">
                     <p className="text-sm font-medium text-foreground">Play a mini-game</p>
-                    <p className="text-xs text-muted-foreground">Send a challenge from a chat.</p>
                   </div>
                   <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                </button>
+                </Button>
               </div>
             </section>
           </aside>

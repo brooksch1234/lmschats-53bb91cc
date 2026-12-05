@@ -113,7 +113,7 @@ export default function ChatLayout() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [nearbyUsers, setNearbyUsers] = useState<Profile[]>([]);
   const [loadingNearby, setLoadingNearby] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Profile[]>([]);
   const [searching, setSearching] = useState(false);
@@ -472,7 +472,8 @@ export default function ChatLayout() {
             <Button 
               variant="ghost" 
               size="icon" 
-              className="md:hidden shrink-0"
+              className={`md:hidden shrink-0 ${activeConnectionId || activeGroupId ? '' : 'hidden'}`}
+              aria-label={sidebarOpen ? 'Close conversations' : 'Open conversations'}
               onClick={() => setSidebarOpen(!sidebarOpen)}
             >
               {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -789,7 +790,7 @@ export default function ChatLayout() {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 flex flex-col overflow-hidden">
+        <main className="min-w-0 flex-1 flex flex-col overflow-hidden">
           <Outlet context={{ fetchConnections, fetchGroupChats }} />
         </main>
       </div>

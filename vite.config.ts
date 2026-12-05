@@ -20,6 +20,7 @@ function localAppEntry(): Plugin {
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
+  base: './',
   server: {
     host: "::",
     port: 8080,
@@ -31,12 +32,13 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
+    cssCodeSplit: false,
     rollupOptions: {
       output: {
         entryFileNames: "standalone/app.js",
         chunkFileNames: "standalone/chunks/[name]-[hash].js",
         assetFileNames: (assetInfo) =>
-          assetInfo.name === "index.css"
+          assetInfo.name?.endsWith(".css")
             ? "standalone/app.css"
             : "standalone/assets/[name]-[hash][extname]",
       },

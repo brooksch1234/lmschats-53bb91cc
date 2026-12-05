@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -36,7 +34,7 @@
     --input: 196 24% 22%;
     --ring: 174 65% 45%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
 
     --gradient-primary: linear-gradient(135deg, hsl(174 65% 45%), hsl(184 65% 52%));
     --gradient-hero: hsl(200 40% 7%);
@@ -102,7 +100,7 @@
   html { scroll-behavior: smooth; }
   h1, h2, h3, .font-display {
     font-family: 'Manrope', system-ui, sans-serif;
-    letter-spacing: -0.025em;
+    letter-spacing: 0;
   }
 }
 
