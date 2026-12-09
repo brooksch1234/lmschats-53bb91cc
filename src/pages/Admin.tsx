@@ -80,7 +80,7 @@ export default function Admin() {
     // Fetch user count
     const { count: userCount } = await supabase
       .from('profiles')
-      .select('*', { count: 'exact', head: true });
+      .select('id', { count: 'exact', head: true });
 
     // Fetch connection count
     const { count: connectionCount } = await supabase

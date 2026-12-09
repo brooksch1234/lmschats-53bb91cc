@@ -138,9 +138,7 @@ export default function ChatLayout() {
   const fetchProfile = async () => {
     if (!user) return;
     const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
+      .rpc('my_profile')
       .maybeSingle();
     if (data) setProfile(data);
   };
@@ -243,11 +241,6 @@ export default function ChatLayout() {
   const sendFriendRequest = async (targetUserId: string, targetUsername: string) => {
     if (!user) return false;
 
-    const connectionPayload = {
-      user1_id: user.id,
-      user2_id: targetUserId,
-    };
-
     const { data: existingConnection } = await supabase
       .from('connections')
       .select('id')
@@ -269,35 +262,13 @@ export default function ChatLayout() {
       .or(`and(from_user_id.eq.${user.id},to_user_id.eq.${targetUserId}),and(from_user_id.eq.${targetUserId},to_user_id.eq.${user.id})`)
       .maybeSingle();
 
-    if (existing) {
-      if (existing.status === 'accepted') {
-        const { error: restoreError } = await supabase
-          .from('connections')
-          .insert(connectionPayload);
-
-        if (restoreError) {
-          toast({
-            title: "Error",
-            description: "Failed to restore the connection.",
-            variant: "destructive",
-          });
-          return false;
-        }
-
-        toast({
-          title: "Connected!",
-          description: `You're now connected with ${targetUsername}.`,
-        });
-        await fetchConnections();
-        return true;
-      }
-
-      toast({
-        title: "Request exists",
-        description: existing.status === 'pending' ? "A friend request is already pending." : "You've already interacted with this user.",
-        variant: "destructive",
-      });
+    if (existing?.status === 'pending') {
+      toast({ title: 'Request exists', description: 'A friend request is already pending.', variant: 'destructive' });
       return false;
+    }
+    if (existing) {
+      const { error } = await supabase.from('friend_requests').delete().eq('id', existing.id);
+      if (error) { toast({ title: 'Could not send a new request', variant: 'destructive' }); return false; }
     }
 
     const { error } = await supabase.from('friend_requests').insert({ from_user_id: user.id, to_user_id: targetUserId });
@@ -317,10 +288,7 @@ export default function ChatLayout() {
 
     try {
       const { data: targetProfile } = await supabase
-        .from('profiles')
-        .select('id, username')
-        .eq('connection_code', connectCode.toLowerCase().trim())
-        .maybeSingle();
+        .rpc('find_profile_by_code', { code: connectCode.toLowerCase().trim() }).maybeSingle();
 
       if (!targetProfile) {
         toast({ title: "Invalid code", description: "No user found with this connection code.", variant: "destructive" });
@@ -410,12 +378,12 @@ export default function ChatLayout() {
     setSearching(true);
     const { data } = await supabase
       .from('profiles')
-      .select('id, username, connection_code, allow_username_search')
+      .select('id, username, allow_username_search')
       .ilike('username', `%${q.trim()}%`)
       .eq('allow_username_search', true)
       .neq('id', user.id)
       .limit(20);
-    setSearchResults((data as Profile[]) || []);
+    setSearchResults((data || []).map(result => ({ ...result, connection_code: '' })));
     setSearching(false);
   };
 

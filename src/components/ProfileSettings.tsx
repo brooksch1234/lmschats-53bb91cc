@@ -28,7 +28,7 @@ export function ProfileSettings() {
 
   const fetchProfile = async () => {
     if (!user) return;
-    const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    const { data } = await supabase.from('profiles').select('id, username, display_name, bio, avatar_url, created_at, last_seen_at, allow_username_search').eq('id', user.id).maybeSingle();
     if (data) {
       setDisplayName((data as any).display_name || '');
       setBio((data as any).bio || '');
@@ -54,7 +54,7 @@ export function ProfileSettings() {
     setUploading(true);
     try {
       const ext = file.name.split('.').pop() || 'jpg';
-      const path = `avatars/${user.id}-${Date.now()}.${ext}`;
+      const path = `${user.id}/avatars/${Date.now()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from('chat-media')
         .upload(path, file, { upsert: true, contentType: file.type });

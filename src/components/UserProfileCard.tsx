@@ -20,7 +20,7 @@ interface Profile {
   bio: string | null;
   avatar_url: string | null;
   created_at: string;
-  connection_code: string;
+  connection_code?: string;
 }
 
 interface Status {
@@ -51,9 +51,14 @@ export function UserProfileCard({ userId, trigger }: UserProfileCardProps) {
   }, [open, userId]);
 
   const fetchProfile = async () => {
+    if (userId === user?.id) {
+      const { data } = await supabase.rpc('my_profile').maybeSingle();
+      if (data) setProfile(data);
+      return;
+    }
     const { data } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, username, display_name, bio, avatar_url, created_at, last_seen_at, allow_username_search')
       .eq('id', userId)
       .maybeSingle();
     if (data) setProfile(data);

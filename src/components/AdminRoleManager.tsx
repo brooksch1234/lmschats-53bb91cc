@@ -45,10 +45,7 @@ export function AdminRoleManager() {
     if (!c) return;
     setLoading(true);
     const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, username')
-      .eq('connection_code', c)
-      .maybeSingle();
+      .rpc('find_profile_by_code', { code: c }).maybeSingle();
     if (!profile) {
       toast({ title: 'User not found', description: 'No user with that connection code', variant: 'destructive' });
       setLoading(false);

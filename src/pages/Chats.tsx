@@ -102,9 +102,7 @@ export default function Chats() {
     if (!user) return;
     
     const { data, error } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', user.id)
+      .rpc('my_profile')
       .maybeSingle();
 
     if (error) {
@@ -227,11 +225,6 @@ export default function Chats() {
   const sendFriendRequest = async (targetUserId: string, targetUsername: string) => {
     if (!user) return false;
 
-    const connectionPayload = {
-      user1_id: user.id,
-      user2_id: targetUserId,
-    };
-
     const { data: existingConnection } = await supabase
       .from('connections')
       .select('id')
@@ -253,37 +246,13 @@ export default function Chats() {
       .or(`and(from_user_id.eq.${user.id},to_user_id.eq.${targetUserId}),and(from_user_id.eq.${targetUserId},to_user_id.eq.${user.id})`)
       .maybeSingle();
 
-    if (existing) {
-      if (existing.status === 'accepted') {
-        const { error: restoreError } = await supabase
-          .from('connections')
-          .insert(connectionPayload);
-
-        if (restoreError) {
-          toast({
-            title: "Error",
-            description: "Failed to restore the connection.",
-            variant: "destructive",
-          });
-          return false;
-        }
-
-        toast({
-          title: "Connected!",
-          description: `You're now connected with ${targetUsername}.`,
-        });
-        await fetchConnections();
-        return true;
-      }
-
-      toast({
-        title: "Request exists",
-        description: existing.status === 'pending' 
-          ? "A friend request is already pending." 
-          : "You've already interacted with this user.",
-        variant: "destructive",
-      });
+    if (existing?.status === 'pending') {
+      toast({ title: 'Request exists', description: 'A friend request is already pending.', variant: 'destructive' });
       return false;
+    }
+    if (existing) {
+      const { error } = await supabase.from('friend_requests').delete().eq('id', existing.id);
+      if (error) { toast({ title: 'Could not send a new request', variant: 'destructive' }); return false; }
     }
 
     const { error } = await supabase
@@ -316,10 +285,7 @@ export default function Chats() {
 
     try {
       const { data: targetProfile, error: findError } = await supabase
-        .from('profiles')
-        .select('id, username')
-        .eq('connection_code', connectCode.toLowerCase().trim())
-        .maybeSingle();
+        .rpc('find_profile_by_code', { code: connectCode.toLowerCase().trim() }).maybeSingle();
 
       if (findError || !targetProfile) {
         toast({
@@ -450,7 +416,6 @@ export default function Chats() {
         return;
       }
 
-      console.log('Nearby users response:', data);
       setNearbyUsers(data?.users || []);
     } catch (err) {
       console.error('Error:', err);

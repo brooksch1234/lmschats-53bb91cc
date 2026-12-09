@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
       || req.headers.get('x-real-ip')
       || 'unknown';
 
-    console.log('Client IP detected:', clientIP);
+
 
     // Get auth token from request
     const authHeader = req.headers.get('Authorization');
@@ -46,9 +46,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    console.log('User authenticated:', user.id);
 
     const { action } = await req.json();
+    if (!['register', 'find'].includes(action) || clientIP === 'unknown') return new Response(JSON.stringify({ error: 'Network discovery unavailable.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     if (action === 'register') {
       // Register/update user's presence with their IP
@@ -87,10 +87,9 @@ Deno.serve(async (req) => {
         }
       }
 
-      console.log('Presence registered for user:', user.id, 'IP:', clientIP);
 
       return new Response(
-        JSON.stringify({ success: true, ip: clientIP }),
+        JSON.stringify({ success: true }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -117,7 +116,7 @@ Deno.serve(async (req) => {
       const { data: nearbyPresence, error: findError } = await supabase
         .from('user_presence')
         .select('user_id')
-        .eq('ip_address', userPresence.ip_address)
+        .eq('ip_address', clientIP)
         .neq('user_id', user.id)
         .gte('last_seen', fiveMinutesAgo);
 
@@ -126,7 +125,6 @@ Deno.serve(async (req) => {
         throw findError;
       }
 
-      console.log('Found nearby users:', nearbyPresence?.length || 0);
 
       if (!nearbyPresence || nearbyPresence.length === 0) {
         return new Response(
@@ -140,7 +138,7 @@ Deno.serve(async (req) => {
       
       const { data: profiles, error: profileError } = await supabase
         .from('profiles')
-        .select('id, username, connection_code')
+        .select('id, username')
         .in('id', nearbyUserIds);
 
       if (profileError) {
@@ -162,7 +160,6 @@ Deno.serve(async (req) => {
         p => !connectedUserIds.has(p.id)
       );
 
-      console.log('Returning', filteredProfiles.length, 'nearby users');
 
       return new Response(
         JSON.stringify({ users: filteredProfiles }),

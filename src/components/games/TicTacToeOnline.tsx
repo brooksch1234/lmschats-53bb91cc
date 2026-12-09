@@ -102,7 +102,7 @@ export function TicTacToeOnline() {
   const fetchPlayerProfile = async (id: string, setter: (p: PlayerProfile | null) => void) => {
     const { data } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id, username, display_name, bio, avatar_url, created_at, last_seen_at, allow_username_search')
       .eq('id', id)
       .maybeSingle();
     if (data) {

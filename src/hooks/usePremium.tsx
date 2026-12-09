@@ -22,22 +22,8 @@ export function PremiumProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Check if user has a premium tag
-      const { data: userTags } = await supabase
-        .from('user_tags')
-        .select(`
-          tag_id,
-          tags!inner(name)
-        `)
-        .eq('user_id', user.id);
-
-      // Check for premium-granting tags (OWNER, ADMIN, or PREMIUM)
-      const premiumTags = ['OWNER', 'ADMIN', 'PREMIUM'];
-      const hasPremium = userTags?.some((ut: any) => 
-        premiumTags.includes(ut.tags?.name)
-      ) || false;
-
-      setIsPremium(hasPremium);
+      const { data, error } = await supabase.rpc('has_premium_access');
+      setIsPremium(!error && data === true);
       setLoading(false);
     };
 

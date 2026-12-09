@@ -39,9 +39,7 @@ export default function ChatWelcome() {
 
     (async () => {
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('username, connection_code')
-        .eq('id', user.id)
+        .rpc('my_profile')
         .maybeSingle();
 
       if (profile) {

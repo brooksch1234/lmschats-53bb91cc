@@ -275,7 +275,7 @@ export function AdminBansPanel() {
   const banByCode = async () => {
     const code = lookupCode.trim().toLowerCase();
     if (!code) return;
-    const { data } = await supabase.from('profiles').select('id, username').eq('connection_code', code).maybeSingle();
+    const { data } = await supabase.rpc('find_profile_by_code', { code: code }).maybeSingle();
     if (!data) {
       toast({ title: 'User not found', description: 'No profile matches that connection code', variant: 'destructive' });
       return;

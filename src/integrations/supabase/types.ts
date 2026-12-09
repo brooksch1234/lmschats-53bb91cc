@@ -765,6 +765,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      checked_ttt_move: {
+        Args: { after_board: Json; before_board: Json; symbol: string }
+        Returns: string
+      }
+      find_profile_by_code: {
+        Args: { code: string }
+        Returns: {
+          id: string
+          username: string
+        }[]
+      }
+      has_premium_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -783,6 +795,27 @@ export type Database = {
           expires_at: string
           reason: string
         }[]
+      }
+      my_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          allow_username_search: boolean
+          avatar_url: string | null
+          bio: string | null
+          connection_code: string
+          created_at: string
+          display_name: string | null
+          id: string
+          last_seen_at: string | null
+          updated_at: string
+          username: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
     }
     Enums: {
