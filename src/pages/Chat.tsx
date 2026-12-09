@@ -1,3 +1,4 @@
+import { createMessageRecovery } from '@/lib/messageRecovery';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -134,14 +135,19 @@ export default function Chat() {
   };
 
   const setupRealtimeSubscription = () => {
-    const channel = supabase.channel(`messages:${connectionId}`)
+    const recovery = createMessageRecovery(async () => {
+      const { data, error } = await supabase.from('messages').select('*').eq('connection_id', connectionId || '').order('created_at', { ascending: true });
+      if (error || !data || recovery.isStopped()) return;
+      setMessages(data);
+    });
+    const channel = supabase.channel(`messages-${connectionId}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `connection_id=eq.${connectionId}` },
         (payload) => {
           const newMsg = payload.new as Message;
           setMessages((prev) => prev.some(m => m.id === newMsg.id) ? prev : [...prev, newMsg]);
         }
-      ).subscribe();
-    return () => { supabase.removeChannel(channel); };
+      ).subscribe(recovery.onStatus);
+    return () => { recovery.stop(); supabase.removeChannel(channel); };
   };
 
   const handleSend = async () => {

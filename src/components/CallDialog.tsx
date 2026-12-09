@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createCallPeer, type CallSignal } from '@/lib/callPeer';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Phone, PhoneOff, Mic, MicOff, Video, VideoOff } from 'lucide-react';
@@ -7,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 
 const MAX_CALL_SECONDS = 10 * 60;
-const ICE_SERVERS = [{ urls: 'stun:stun.l.google.com:19302' }];
+const ICE_SERVERS = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 
 type Mode = 'outgoing' | 'incoming' | 'active';
 type CallType = 'audio' | 'video';
@@ -80,109 +81,139 @@ export function CallDialog({ open, onClose, mode: initialMode, callId, connectio
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const endedRef = useRef(false);
+  const remoteStreamRef = useRef<MediaStream | null>(null);
+  const negotiationRef = useRef<ReturnType<typeof createCallPeer> | null>(null);
+  const setupRef = useRef<Promise<RTCPeerConnection> | null>(null);
+  const subscribedRef = useRef(false);
+  const startingRef = useRef(false);
+  const mountedRef = useRef(false);
+  const pendingSignalsRef = useRef<CallSignal[]>([]);
   const isVideo = callType === 'video';
 
   useRingtone(open && (mode === 'incoming' || mode === 'outgoing'));
 
   useEffect(() => { setMode(initialMode); }, [initialMode]);
 
-  useEffect(() => {
-    if (!open || !user) return;
-    const ch = supabase.channel(`call-${callId}`, { config: { broadcast: { self: false } } });
-    channelRef.current = ch;
-
-    ch.on('broadcast', { event: 'signal' }, async ({ payload }) => {
-      const pc = pcRef.current;
-      if (!pc) return;
-      try {
-        if (payload.type === 'offer') {
-          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          ch.send({ type: 'broadcast', event: 'signal', payload: { type: 'answer', sdp: answer, from: user.id } });
-        } else if (payload.type === 'answer') {
-          await pc.setRemoteDescription(new RTCSessionDescription(payload.sdp));
-        } else if (payload.type === 'ice' && payload.candidate) {
-          await pc.addIceCandidate(new RTCIceCandidate(payload.candidate));
-        }
-      } catch (e) { console.error('signal err', e); }
-    });
-
-    ch.on('postgres_changes' as any, { event: 'UPDATE', schema: 'public', table: 'call_sessions', filter: `id=eq.${callId}` }, (payload: any) => {
-      const row = payload.new;
-      if (row.status === 'ended' || row.status === 'declined') endCall(false);
-      if (row.status === 'active' && mode !== 'active') startActive();
-    });
-
-    ch.subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [open, callId, user?.id]);
-
-  const setupPeer = async () => {
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    pcRef.current = pc;
-    const constraints: MediaStreamConstraints = isVideo
-      ? { audio: true, video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } }
-      : { audio: true };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    localStreamRef.current = stream;
-    stream.getTracks().forEach(t => pc.addTrack(t, stream));
-    if (isVideo && localVideoRef.current) localVideoRef.current.srcObject = stream;
-    pc.ontrack = (e) => {
-      const [remote] = e.streams;
-      if (isVideo && remoteVideoRef.current) remoteVideoRef.current.srcObject = remote;
-      if (remoteAudioRef.current) remoteAudioRef.current.srcObject = remote;
-    };
-    pc.onicecandidate = (e) => {
-      if (e.candidate && channelRef.current) {
-        channelRef.current.send({ type: 'broadcast', event: 'signal', payload: { type: 'ice', candidate: e.candidate, from: user!.id } });
-      }
-    };
-    return pc;
+  const sendSignal = async (signal: CallSignal) => {
+    if (!user || !subscribedRef.current || !channelRef.current) return;
+    const result = await channelRef.current.send({ type: 'broadcast', event: 'signal', payload: { ...signal, from: user.id } });
+    if (result !== 'ok') throw new Error('Call connection interrupted. Please try again.');
   };
 
-  const startActive = async () => {
-    if (mode === 'active') return;
-    setMode('active');
-    if (timerRef.current) clearInterval(timerRef.current);
-    setSeconds(0);
-    timerRef.current = setInterval(() => {
-      setSeconds(prev => {
-        if (prev + 1 >= MAX_CALL_SECONDS) { endCall(true); return prev; }
-        return prev + 1;
+  useEffect(() => {
+    if (!open || !user) return;
+    mountedRef.current = true;
+    endedRef.current = false;
+    // Broadcast peers share a room; database listeners must have unique names.
+    const ch = supabase.channel(`call-${callId}`, { config: { broadcast: { self: false } } });
+    channelRef.current = ch;
+    ch.on('broadcast', { event: 'signal' }, async ({ payload }) => {
+      if (payload.from !== peerId) return;
+      const signal = payload as CallSignal;
+      if (!negotiationRef.current) { pendingSignalsRef.current.push(signal); return; }
+      try { await negotiationRef.current.receive(signal); }
+      catch (e) { toast({ title: 'Call could not connect', description: e instanceof Error ? e.message : 'Please try again.', variant: 'destructive' }); void endCall(true); }
+    });
+    const applyStatus = (row: { status: string } | null) => {
+      if (!mountedRef.current || !row) return;
+      if (row.status === 'ended' || row.status === 'declined') void endCall(false);
+      if (row.status === 'active') startActive();
+    };
+    const statusChannel = supabase.channel(`call-status-${callId}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'call_sessions', filter: `id=eq.${callId}` }, ({ new: row }) => applyStatus(row as { status: string }))
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          void supabase.from('call_sessions').select('status').eq('id', callId).maybeSingle().then(({ data }) => applyStatus(data));
+        }
       });
+    ch.subscribe((status) => {
+      subscribedRef.current = status === 'SUBSCRIBED';
+      if (subscribedRef.current && negotiationRef.current && !isCaller) void sendSignal({ type: 'ready' }).catch(() => {});
+    });
+    // Repeat readiness until SDP arrives, covering subscription/media permission races.
+    const readyTimer = setInterval(() => {
+      if (negotiationRef.current && !isCaller && subscribedRef.current && !pcRef.current?.remoteDescription) {
+        void sendSignal({ type: 'ready' }).catch(() => {});
+      }
+    }, 1000);
+    return () => {
+      mountedRef.current = false;
+      subscribedRef.current = false;
+      clearInterval(readyTimer);
+      cleanup();
+      void supabase.removeChannel(ch);
+      void supabase.removeChannel(statusChannel);
+      channelRef.current = null;
+    };
+  }, [open, callId, user?.id, peerId, isCaller]);
+
+  const setupPeer = () => {
+    if (setupRef.current) return setupRef.current;
+    const setup = (async () => {
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Camera and microphone need HTTPS or a locally opened HTML file. Open this page directly in your browser, not inside a restricted preview.');
+      }
+      const constraints: MediaStreamConstraints = isVideo
+        ? { audio: true, video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } }
+        : { audio: true };
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      if (!mountedRef.current || endedRef.current || setupRef.current !== setup) {
+        stream.getTracks().forEach(t => t.stop());
+        throw new Error('Call closed.');
+      }
+      const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+      pcRef.current = pc;
+      localStreamRef.current = stream;
+      stream.getTracks().forEach(t => pc.addTrack(t, stream));
+      if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+      pc.ontrack = (e) => {
+        const remote = e.streams[0] || remoteStreamRef.current || new MediaStream();
+        if (!remote.getTracks().some(t => t.id === e.track.id)) remote.addTrack(e.track);
+        remoteStreamRef.current = remote;
+        if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remote;
+        if (!isVideo && remoteAudioRef.current) remoteAudioRef.current.srcObject = remote;
+      };
+      pc.onicecandidate = (e) => {
+        if (e.candidate) void sendSignal({ type: 'ice', candidate: e.candidate.toJSON() }).catch(() => {});
+      };
+      negotiationRef.current = createCallPeer(pc, isCaller, sendSignal);
+      for (const signal of pendingSignalsRef.current.splice(0)) await negotiationRef.current.receive(signal);
+      if (!isCaller) await sendSignal({ type: 'ready' });
+      return pc;
+    })();
+    setupRef.current = setup;
+    return setup;
+  };
+
+  const startActive = () => {
+    if (startingRef.current || endedRef.current) return;
+    startingRef.current = true;
+    setMode('active');
+    const started = Date.now();
+    timerRef.current = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - started) / 1000);
+      setSeconds(Math.min(elapsed, MAX_CALL_SECONDS));
+      if (elapsed >= MAX_CALL_SECONDS) void endCall(true);
     }, 1000);
   };
 
-  useEffect(() => {
-    if (mode === 'active' && isCaller && pcRef.current && pcRef.current.signalingState === 'stable' && !pcRef.current.localDescription) {
-      (async () => {
-        const pc = pcRef.current!;
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        channelRef.current?.send({ type: 'broadcast', event: 'signal', payload: { type: 'offer', sdp: offer, from: user!.id } });
-      })();
-    }
-  }, [mode, isCaller]);
+  const showMediaError = (error: unknown) => {
+    if (!mountedRef.current || endedRef.current) return;
+    toast({ title: 'Camera or microphone unavailable', description: error instanceof Error ? error.message : 'Allow camera and microphone access in your browser.', variant: 'destructive' });
+    void endCall(true);
+  };
 
   useEffect(() => {
-    if (open && isCaller && !pcRef.current) {
-      setupPeer().catch(() => {
-        toast({ title: `${isVideo ? 'Camera/mic' : 'Microphone'} access denied`, variant: 'destructive' });
-        endCall(true);
-      });
-    }
+    if (open && isCaller) void setupPeer().catch(showMediaError);
   }, [open, isCaller]);
 
   const acceptCall = async () => {
     try {
       await setupPeer();
-      await supabase.from('call_sessions').update({ status: 'active', started_at: new Date().toISOString() }).eq('id', callId);
+      const { error } = await supabase.from('call_sessions').update({ status: 'active', started_at: new Date().toISOString() }).eq('id', callId);
+      if (error) throw error;
       startActive();
-    } catch {
-      toast({ title: `${isVideo ? 'Camera/mic' : 'Microphone'} access denied`, variant: 'destructive' });
-      declineCall();
-    }
+    } catch (error) { showMediaError(error); }
   };
 
   const declineCall = async () => {
@@ -207,6 +238,11 @@ export function CallDialog({ open, onClose, mode: initialMode, callId, connectio
     pcRef.current?.close();
     pcRef.current = null;
     localStreamRef.current = null;
+    remoteStreamRef.current = null;
+    setupRef.current = null;
+    negotiationRef.current = null;
+    pendingSignalsRef.current = [];
+    startingRef.current = false;
   };
 
   const toggleMute = () => {
@@ -233,9 +269,9 @@ export function CallDialog({ open, onClose, mode: initialMode, callId, connectio
         </DialogHeader>
         <div className="flex flex-col items-center gap-6 py-4">
           {isVideo && mode === 'active' ? (
-            <div className="relative w-full aspect-video bg-black/60 rounded-xl overflow-hidden">
-              <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-cover" />
-              <video ref={localVideoRef} autoPlay playsInline muted className="absolute bottom-3 right-3 w-32 h-24 object-cover rounded-lg border-2 border-border shadow-lg" />
+            <div className="relative w-full aspect-video bg-muted rounded-lg overflow-hidden">
+              <video ref={(element) => { remoteVideoRef.current = element; if (element) element.srcObject = remoteStreamRef.current; }} autoPlay playsInline className="w-full h-full object-cover" />
+              <video ref={(element) => { localVideoRef.current = element; if (element) element.srcObject = localStreamRef.current; }} autoPlay playsInline muted className="absolute bottom-3 right-3 w-32 h-24 object-cover rounded-lg border-2 border-border shadow-lg" />
             </div>
           ) : (
             <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center">
@@ -246,14 +282,14 @@ export function CallDialog({ open, onClose, mode: initialMode, callId, connectio
           {mode === 'active' && (
             <div className="font-mono text-muted-foreground">{fmt(seconds)} / {fmt(MAX_CALL_SECONDS)}</div>
           )}
-          <audio ref={remoteAudioRef} autoPlay />
+          <audio ref={remoteAudioRef} autoPlay muted={isVideo} />
           <div className="flex gap-4">
             {mode === 'incoming' && (
               <>
                 <Button variant="destructive" size="icon" className="h-14 w-14 rounded-full" onClick={declineCall}>
                   <PhoneOff className="w-6 h-6" />
                 </Button>
-                <Button className="h-14 w-14 rounded-full bg-green-600 hover:bg-green-700" onClick={acceptCall}>
+                <Button className="h-14 w-14 rounded-full" onClick={acceptCall}>
                   {isVideo ? <Video className="w-6 h-6" /> : <Phone className="w-6 h-6" />}
                 </Button>
               </>

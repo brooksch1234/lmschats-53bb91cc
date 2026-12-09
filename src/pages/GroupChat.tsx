@@ -1,3 +1,4 @@
+import { createMessageRecovery } from '@/lib/messageRecovery';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -178,8 +179,17 @@ export default function GroupChat() {
   };
 
   const setupRealtimeSubscription = () => {
+    const recovery = createMessageRecovery(async () => {
+      const { data, error } = await supabase.from('group_messages').select('*').eq('group_id', groupId || '').order('created_at', { ascending: true });
+      if (error || !data || recovery.isStopped()) return;
+      const senderIds = [...new Set(data.map(m => m.sender_id))];
+      const { data: profiles } = await supabase.from('profiles').select('id, username').in('id', senderIds);
+      if (recovery.isStopped()) return;
+      const profileMap = new Map(profiles?.map(p => [p.id, { username: p.username }]) || []);
+      setMessages(data.map(m => ({ ...m, sender: profileMap.get(m.sender_id) })));
+    });
     const channel = supabase
-      .channel(`group:${groupId}`)
+      .channel(`group-${groupId}-${Math.random().toString(36).slice(2)}`)
       .on(
         'postgres_changes',
         {
@@ -218,9 +228,10 @@ export default function GroupChat() {
           );
         }
       )
-      .subscribe();
+      .subscribe(recovery.onStatus);
 
     return () => {
+      recovery.stop();
       supabase.removeChannel(channel);
     };
   };

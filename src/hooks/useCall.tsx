@@ -58,7 +58,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return;
     const ch = supabase
-      .channel(`incoming-calls-${user.id}`)
+      .channel(`incoming-calls-${user.id}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_sessions', filter: `callee_id=eq.${user.id}` }, async (payload) => {
         const row: any = payload.new;
         if (row.status !== 'ringing') return;
@@ -96,8 +96,8 @@ export function CallProvider({ children }: { children: ReactNode }) {
       .gte('ended_at', since)
       .order('ended_at', { ascending: false })
       .limit(1);
-    if (recent && recent.length > 0) {
-      const last = new Date(recent[0].ended_at!).getTime();
+    if (recent?.[0]?.ended_at) {
+      const last = new Date(recent[0].ended_at).getTime();
       const remaining = Math.ceil((COOLDOWN_MS - (Date.now() - last)) / 60000);
       toast({ title: 'Cooldown active', description: `You can call this person again in ~${remaining} min.`, variant: 'destructive' });
       return;
@@ -127,6 +127,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
       {children}
       {active && (
         <CallDialog
+          key={active.callId}
           open
           onClose={() => setActive(null)}
           mode={active.mode}
