@@ -47,3 +47,8 @@ jobs:
             git commit -m "Update standalone browser files"
             git push
           fi
+      - name: Refresh jsDelivr entry files
+        run: |
+          for file in app.js app.css; do
+            curl --fail --silent --show-error --retry 3 "https://purge.jsdelivr.net/gh/brooksch123/lmschats@main/standalone/$file" || echo "CDN refresh will complete through normal cache expiry."
+          done

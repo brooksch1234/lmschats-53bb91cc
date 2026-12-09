@@ -1,3 +1,14 @@
+/** Keep events received during a fetch, while allowing server-side deletions to reconcile. */
+export function reconcileMessages<T extends { id: string; created_at: string }>(
+  fetched: T[], current: T[], knownBeforeFetch: Set<string>,
+) {
+  const rows = new Map(fetched.map(row => [row.id, row]));
+  for (const row of current) {
+    if (!knownBeforeFetch.has(row.id) && !rows.has(row.id)) rows.set(row.id, row);
+  }
+  return [...rows.values()].sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
 /** Reconcile missed events without replacing the page or interrupting the composer. */
 export function createMessageRecovery(
   refresh: () => Promise<void>,

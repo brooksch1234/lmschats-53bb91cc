@@ -1,4 +1,4 @@
-import { createMessageRecovery } from '@/lib/messageRecovery';
+import { createMessageRecovery, reconcileMessages } from '@/lib/messageRecovery';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -37,6 +37,8 @@ export default function Chat() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([]);
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
   const [newMessage, setNewMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [otherUser, setOtherUser] = useState<OtherUser | null>(null);
@@ -136,9 +138,10 @@ export default function Chat() {
 
   const setupRealtimeSubscription = () => {
     const recovery = createMessageRecovery(async () => {
+      const knownIds = new Set(messagesRef.current.map(m => m.id));
       const { data, error } = await supabase.from('messages').select('*').eq('connection_id', connectionId || '').order('created_at', { ascending: true });
       if (error || !data || recovery.isStopped()) return;
-      setMessages(data);
+      setMessages(current => reconcileMessages(data, current, knownIds));
     });
     const channel = supabase.channel(`messages-${connectionId}-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `connection_id=eq.${connectionId}` },

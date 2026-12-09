@@ -286,10 +286,10 @@ export function CallDialog({ open, onClose, mode: initialMode, callId, connectio
           <div className="flex gap-4">
             {mode === 'incoming' && (
               <>
-                <Button variant="destructive" size="icon" className="h-14 w-14 rounded-full" onClick={declineCall}>
+                <Button aria-label="Decline call" variant="destructive" size="icon" className="h-14 w-14 rounded-full" onClick={declineCall}>
                   <PhoneOff className="w-6 h-6" />
                 </Button>
-                <Button className="h-14 w-14 rounded-full" onClick={acceptCall}>
+                <Button aria-label="Accept call" className="h-14 w-14 rounded-full" onClick={acceptCall}>
                   {isVideo ? <Video className="w-6 h-6" /> : <Phone className="w-6 h-6" />}
                 </Button>
               </>
@@ -297,16 +297,16 @@ export function CallDialog({ open, onClose, mode: initialMode, callId, connectio
             {mode !== 'incoming' && (
               <>
                 {mode === 'active' && (
-                  <Button variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={toggleMute}>
+                  <Button aria-label={muted ? 'Unmute microphone' : 'Mute microphone'} variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={toggleMute}>
                     {muted ? <MicOff className="w-6 h-6" /> : <Mic className="w-6 h-6" />}
                   </Button>
                 )}
                 {mode === 'active' && isVideo && (
-                  <Button variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={toggleCam}>
+                  <Button aria-label={camOff ? 'Turn camera on' : 'Turn camera off'} variant="outline" size="icon" className="h-14 w-14 rounded-full" onClick={toggleCam}>
                     {camOff ? <VideoOff className="w-6 h-6" /> : <Video className="w-6 h-6" />}
                   </Button>
                 )}
-                <Button variant="destructive" size="icon" className="h-14 w-14 rounded-full" onClick={() => endCall(true)}>
+                <Button aria-label="End call" variant="destructive" size="icon" className="h-14 w-14 rounded-full" onClick={() => endCall(true)}>
                   <PhoneOff className="w-6 h-6" />
                 </Button>
               </>
