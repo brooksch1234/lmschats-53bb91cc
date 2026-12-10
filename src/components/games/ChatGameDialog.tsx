@@ -5,11 +5,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { RotateCcw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { ChatChess } from './ChatChess';
 
 interface ChatGame {
   id: string;
   connection_id: string;
-  game_type: 'tictactoe' | 'rps';
+  game_type: 'tictactoe' | 'rps' | 'chess';
   player1_id: string;
   player2_id: string;
   state: any;
@@ -68,6 +69,11 @@ export function ChatGameDialog({
 
   const isPlayer = game.player1_id === user.id || game.player2_id === user.id;
   if (!isPlayer) return null;
+
+  const refreshGame = async () => {
+    const { data } = await supabase.from('chat_games').select('*').eq('id', game.id).maybeSingle();
+    if (data) setGame(data as ChatGame);
+  };
 
   const acceptInvite = async () => {
     await supabase.from('chat_games').update({ status: 'active' }).eq('id', game.id);
@@ -211,10 +217,10 @@ export function ChatGameDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass-card border-border/50 sm:max-w-md">
+      <DialogContent className={`glass-card border-border/50 ${game.game_type === 'chess' ? 'sm:max-w-lg max-h-[95vh] overflow-y-auto' : 'sm:max-w-md'}`}>
         <DialogHeader>
           <DialogTitle className="font-display">
-            {game.game_type === 'tictactoe' ? 'Tic-Tac-Toe' : 'Rock · Paper · Scissors'}
+            {game.game_type === 'tictactoe' ? 'Tic-Tac-Toe' : game.game_type === 'rps' ? 'Rock · Paper · Scissors' : 'Chess'}
           </DialogTitle>
         </DialogHeader>
 
@@ -226,7 +232,15 @@ export function ChatGameDialog({
         )}
 
         {(game.status !== 'pending' || game.player1_id === user.id) && (
-          game.game_type === 'tictactoe' ? renderTTT() : renderRPS()
+          game.game_type === 'tictactoe' ? renderTTT() : game.game_type === 'rps' ? renderRPS() : (
+            <ChatChess
+              game={game}
+              userId={user.id}
+              opponentName={opponentName}
+              onGameChange={(updated) => setGame({ ...game, ...updated })}
+              onRefresh={() => void refreshGame()}
+            />
+          )
         )}
       </DialogContent>
     </Dialog>

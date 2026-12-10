@@ -15,6 +15,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
+import { ToastAction } from '@/components/ui/toast';
 
 interface UnreadItem {
   type: 'connection' | 'group';
@@ -188,12 +189,28 @@ export function NotificationBell() {
       const interval = setInterval(fetchUnreadCounts, 30000);
 
       const messagesChannel = supabase
-        .channel('unified-notifications')
+        .channel(`unified-notifications-${user.id}-${Math.random().toString(36).slice(2)}`)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, fetchUnreadCounts)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_messages' }, fetchUnreadCounts)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'friend_requests', filter: `to_user_id=eq.${user.id}` }, () => {
           fetchRequests();
           toast({ title: "New friend request!", description: "Someone wants to connect with you." });
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'friend_requests', filter: `from_user_id=eq.${user.id}` }, async (payload) => {
+          if (payload.new.status !== 'accepted') return;
+          const otherUserId = payload.new.to_user_id as string;
+          const { data: connection } = await supabase
+            .from('connections')
+            .select('id')
+            .or(`and(user1_id.eq.${user.id},user2_id.eq.${otherUserId}),and(user1_id.eq.${otherUserId},user2_id.eq.${user.id})`)
+            .maybeSingle();
+          if (!connection) return;
+          fetchUnreadCounts();
+          toast({
+            title: 'Friend request accepted',
+            description: 'Your new conversation is ready.',
+            action: <ToastAction altText="Open new chat" onClick={() => navigate(`/chat/${connection.id}`)}>Open chat</ToastAction>,
+          });
         })
         .subscribe();
 
@@ -218,8 +235,21 @@ export function NotificationBell() {
       return;
     }
 
-    toast({ title: "Request accepted!", description: `You're now connected with ${request.from_user?.username || 'this user'}.` });
+    const { data: connection, error: connectionError } = await supabase
+      .from('connections')
+      .select('id')
+      .or(`and(user1_id.eq.${user.id},user2_id.eq.${request.from_user_id}),and(user1_id.eq.${request.from_user_id},user2_id.eq.${user.id})`)
+      .maybeSingle();
+
     setRequests(prev => prev.filter(r => r.id !== request.id));
+    if (connectionError || !connection) {
+      toast({ title: 'Connected', description: 'The chat is ready in your conversations.', variant: 'destructive' });
+      return;
+    }
+
+    setOpen(false);
+    navigate(`/chat/${connection.id}`);
+    toast({ title: 'Request accepted!', description: `Chat with ${request.from_user?.username || 'your friend'} is open.` });
   };
 
   const handleDecline = async (request: FriendRequest) => {
@@ -251,7 +281,7 @@ export function NotificationBell() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
           <Bell className="w-5 h-5" />
           {totalNotifications > 0 && (
             <Badge className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs bg-destructive text-destructive-foreground">
@@ -369,6 +399,7 @@ export function NotificationBell() {
                           variant="ghost"
                           className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-500/10"
                           onClick={() => handleAccept(request)}
+                          aria-label={`Accept friend request from ${request.from_user?.username || 'user'}`}
                         >
                           <Check className="w-4 h-4" />
                         </Button>

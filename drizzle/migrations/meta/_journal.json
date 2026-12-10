@@ -29,6 +29,13 @@
       "when": 1796844588065,
       "tag": "0003_scope_public_app_details_to_signed_in_users",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796867124071,
+      "tag": "0004_add_chess_chat_games",
+      "breakpoints": true
     }
   ]
 }

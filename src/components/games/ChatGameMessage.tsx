@@ -28,7 +28,7 @@ export function ChatGameMessage({ gameId, isOwn }: { gameId: string; isOwn: bool
     return () => { mounted = false; supabase.removeChannel(channel); };
   }, [gameId]);
 
-  const label = meta?.type === 'tictactoe' ? 'Tic-Tac-Toe' : meta?.type === 'rps' ? 'Rock · Paper · Scissors' : 'Game';
+  const label = meta?.type === 'tictactoe' ? 'Tic-Tac-Toe' : meta?.type === 'rps' ? 'Rock · Paper · Scissors' : meta?.type === 'chess' ? 'Chess' : 'Game';
   const statusText = meta?.status === 'finished'
     ? meta.winner_id === user?.id ? 'You won' : meta.winner_id ? 'You lost' : 'Draw'
     : meta?.status === 'active' ? 'In progress' : 'Tap to accept';

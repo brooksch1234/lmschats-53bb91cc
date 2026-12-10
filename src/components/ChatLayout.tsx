@@ -128,11 +128,20 @@ export default function ChatLayout() {
   }, [user, authLoading, navigate]);
 
   useEffect(() => {
-    if (user) {
-      fetchProfile();
-      fetchConnections();
-      fetchGroupChats();
-    }
+    if (!user) return;
+    fetchProfile();
+    fetchConnections();
+    fetchGroupChats();
+
+    const channel = supabase
+      .channel(`connections-${user.id}-${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'connections' }, (payload) => {
+        const connection = payload.new as { user1_id: string; user2_id: string };
+        if (connection.user1_id === user.id || connection.user2_id === user.id) fetchConnections();
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
   }, [user]);
 
   const fetchProfile = async () => {

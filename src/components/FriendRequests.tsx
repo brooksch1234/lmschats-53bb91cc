@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
@@ -26,6 +27,7 @@ interface FriendRequest {
 
 export function FriendRequests() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -121,12 +123,21 @@ export function FriendRequests() {
       return;
     }
 
-    toast({
-      title: "Request accepted!",
-      description: `You're now connected with ${request.from_user?.username || 'this user'}.`,
-    });
+    const { data: connection, error: connectionError } = await supabase
+      .from('connections')
+      .select('id')
+      .or(`and(user1_id.eq.${user.id},user2_id.eq.${request.from_user_id}),and(user1_id.eq.${request.from_user_id},user2_id.eq.${user.id})`)
+      .maybeSingle();
 
     setRequests(prev => prev.filter(r => r.id !== request.id));
+    if (connectionError || !connection) {
+      toast({ title: 'Connected', description: 'The chat is ready in your conversations.', variant: 'destructive' });
+      return;
+    }
+
+    setOpen(false);
+    navigate(`/chat/${connection.id}`);
+    toast({ title: 'Request accepted!', description: `Chat with ${request.from_user?.username || 'your friend'} is open.` });
   };
 
   const handleDecline = async (request: FriendRequest) => {
@@ -200,6 +211,7 @@ export function FriendRequests() {
                     variant="ghost"
                     className="h-8 w-8 text-green-500 hover:text-green-600 hover:bg-green-500/10"
                     onClick={() => handleAccept(request)}
+                    aria-label={`Accept friend request from ${request.from_user?.username || 'user'}`}
                   >
                     <Check className="w-4 h-4" />
                   </Button>

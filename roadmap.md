@@ -1,3 +1,9 @@
+# Current tasks
+
+- [ ] Add real-time chess to chat games with legal moves and server-derived results.
+- [ ] Open the new conversation immediately after accepting a friend request.
+- [ ] Test chess rules and both sides of friend acceptance.
+
 # Selected security fixes
 
 - [x] Protect premium entitlements, request approval, group membership, and private helper lookups.

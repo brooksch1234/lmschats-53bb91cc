@@ -15,6 +15,7 @@ interface Props {
 const GAMES = [
   { type: 'tictactoe', label: 'Tic-Tac-Toe', emoji: '⭕', desc: '3-in-a-row' },
   { type: 'rps', label: 'Rock · Paper · Scissors', emoji: '✊', desc: 'First to 3' },
+  { type: 'chess', label: 'Chess', emoji: '♞', desc: 'Classic strategy' },
 ];
 
 export function ChatGamePicker({ connectionId, otherUserId, disabled }: Props) {
@@ -29,7 +30,9 @@ export function ChatGamePicker({ connectionId, otherUserId, disabled }: Props) {
     try {
       const initialState = gameType === 'tictactoe'
         ? { board: Array(9).fill('') }
-        : { picks: {}, round: 1, scores: { [user.id]: 0, [otherUserId]: 0 } };
+        : gameType === 'chess'
+          ? { fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', pgn: '' }
+          : { picks: {}, round: 1, scores: { [user.id]: 0, [otherUserId]: 0 } };
 
       const { data: game, error } = await supabase
         .from('chat_games')
@@ -77,7 +80,7 @@ export function ChatGamePicker({ connectionId, otherUserId, disabled }: Props) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" disabled={disabled || sending} title="Challenge to a game">
+        <Button variant="ghost" size="icon" disabled={disabled || sending} title="Challenge to a game" aria-label="Challenge to a game">
           <Gamepad2 className="w-5 h-5" />
         </Button>
       </PopoverTrigger>
