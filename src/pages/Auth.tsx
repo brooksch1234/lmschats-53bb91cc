@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { MessageCircle, Mail, Lock, User, ArrowRight, ShieldCheck } from 'lucide-react';
 import { lovable } from '@/integrations/lovable';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 
 type Mode = 'login' | 'signup' | 'verify';
 
@@ -17,7 +16,6 @@ export default function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [username, setUsername] = useState('');
-  const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -38,7 +36,7 @@ export default function Auth() {
         const { error } = await signIn(email, password);
         if (error) {
           if (error.message.toLowerCase().includes('email not confirmed')) {
-            toast({ title: 'Email not verified', description: 'Enter the 6-digit code we sent you.' });
+            toast({ title: 'Email not verified', description: 'Click the verification button in your email, then sign in.' });
             setMode('verify');
           } else {
             toast({ title: 'Login failed', description: error.message, variant: 'destructive' });
@@ -58,7 +56,7 @@ export default function Auth() {
             toast({ title: 'Sign up failed', description: error.message, variant: 'destructive' });
           }
         } else {
-          toast({ title: 'Check your email', description: 'We sent you a verification code.' });
+          toast({ title: 'Check your email', description: 'Click the verification button in your email to confirm your account.' });
           setMode('verify');
         }
       }
@@ -67,27 +65,14 @@ export default function Auth() {
     }
   };
 
-  const handleVerify = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (otp.length !== 6) return;
-    setLoading(true);
-    const { error } = await supabase.auth.verifyOtp({ email, token: otp, type: 'email' });
-    setLoading(false);
-    if (error) {
-      toast({ title: 'Invalid code', description: error.message, variant: 'destructive' });
-    } else {
-      toast({ title: 'Verified', description: 'Welcome to LMS Chats.' });
-    }
-  };
-
-  const resendCode = async () => {
+  const resendVerification = async () => {
     setResending(true);
-    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${window.location.origin}/` } });
     setResending(false);
     if (error) {
       toast({ title: 'Could not resend', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: 'Code resent', description: 'Check your inbox.' });
+      toast({ title: 'Verification email resent', description: 'Check your inbox and spam folder for the verification button.' });
     }
   };
 
@@ -126,7 +111,7 @@ export default function Auth() {
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {mode === 'login' && 'Welcome back. Enter your details below.'}
               {mode === 'signup' && 'A few details and you’re ready to chat.'}
-              {mode === 'verify' && <>We sent a 6-digit code to <strong className="font-medium text-foreground">{email}</strong>.</>}
+              {mode === 'verify' && <>Open the verification email sent to <strong className="font-medium text-foreground">{email}</strong> and click its verification button.</>}
             </p>
           </div>
 
@@ -156,26 +141,19 @@ export default function Auth() {
           )}
 
           {mode === 'verify' ? (
-            <form onSubmit={handleVerify} className="space-y-5">
-              <div className="flex justify-center">
-                <InputOTP maxLength={6} value={otp} onChange={setOtp}>
-                  <InputOTPGroup>
-                    {[0, 1, 2, 3, 4, 5].map((index) => <InputOTPSlot key={index} index={index} />)}
-                  </InputOTPGroup>
-                </InputOTP>
-              </div>
-              <Button type="submit" size="lg" className="w-full" disabled={loading || otp.length !== 6}>
-                {loading ? 'Verifying…' : 'Verify email'}
+            <div className="space-y-5">
+              <p className="rounded-lg border border-border p-4 text-sm leading-6 text-muted-foreground">
+                After confirming your email, return here to sign in. If you don’t see the email, check your spam folder or resend it below. No code is needed.
+              </p>
+              <Button type="button" size="lg" className="w-full" onClick={() => setMode('login')}>
+                Back to sign in
               </Button>
               <div className="flex items-center justify-between text-sm">
-                <Button variant="link" type="button" onClick={() => setMode('login')} className="px-0 text-muted-foreground hover:text-foreground">
-                  Back to sign in
-                </Button>
-                <Button variant="link" type="button" onClick={resendCode} disabled={resending} className="px-0 font-medium text-primary hover:underline disabled:opacity-50">
-                  {resending ? 'Sending…' : 'Resend code'}
+                <Button variant="link" type="button" onClick={resendVerification} disabled={resending} className="px-0 font-medium text-primary hover:underline disabled:opacity-50">
+                  {resending ? 'Sending…' : 'Resend verification email'}
                 </Button>
               </div>
-            </form>
+            </div>
           ) : (
             <>
               <form onSubmit={handleSubmit} className="space-y-4">

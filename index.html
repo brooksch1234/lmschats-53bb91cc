@@ -31,7 +31,8 @@
     <!-- Vite replaces this marker with the local app entry during development and builds. -->
     <!-- LOCAL_APP_ENTRY -->
 
-    <!-- Raw copies of this file load the browser-ready app from jsDelivr. -->
+    <!-- Raw copies load the complete app (including chat games, calls, and email-link verification).
+         GitHub Actions rebuilds standalone/app.js and app.css whenever app files change. -->
     <script id="standalone-loader">
       (() => {
         if (window.__LMS_CHATS_LOCAL_APP__) return;

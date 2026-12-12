@@ -1,5 +1,8 @@
 # Current tasks
 
+- [x] Keep GitHub’s single-file loader connected to the latest app; run tests before publishing and refresh the HTML cache.
+- [x] Replace typed email codes with verification-button instructions; check signup, resend, and return to sign in in both routing modes (email delivery mocked).
+
 - [ ] Add real-time chess to chat games with legal moves and server-derived results.
 - [ ] Open the new conversation immediately after accepting a friend request.
 - [ ] Test chess rules and both sides of friend acceptance.

@@ -30,6 +30,7 @@ jobs:
         with:
           bun-version: latest
       - run: bun install
+      - run: bun run test
       - run: bun run build
       - name: Verify standalone outputs
         run: |
@@ -52,3 +53,4 @@ jobs:
           for file in app.js app.css; do
             curl --fail --silent --show-error --retry 3 "https://purge.jsdelivr.net/gh/brooksch123/lmschats@main/standalone/$file" || echo "CDN refresh will complete through normal cache expiry."
           done
+          curl --fail --silent --show-error --retry 3 "https://purge.jsdelivr.net/gh/brooksch123/lmschats@main/index.html" || echo "HTML refresh will complete through normal cache expiry."
